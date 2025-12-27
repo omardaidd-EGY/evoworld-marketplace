@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EvoWorld Pro Marketplace - Since 2019</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: #2c3e50; color: white; padding: 40px; text-align: center; }
+        .page { display: none; padding: 40px; }
+        .active { display: block; }
+        input, select { width: 100%; padding: 15px; margin: 10px 0; border-radius: 10px; border: 2px solid #ddd; font-size: 16px; }
+        .btn { padding: 18px; background: #27ae60; color: white; border: none; border-radius: 12px; font-size: 18px; cursor: pointer; width: 100%; margin-top: 20px; }
+        .btn:hover { background: #219653; }
+        .or { text-align: center; font-weight: bold; color: #95a5a6; margin: 20px 0; }
+        .note { background: #fff3cd; padding: 15px; border-radius: 10px; color: #856404; font-size: 14px; }
+        .ip-box { background: #2c3e50; color: #00ff88; padding: 40px; text-align: center; font-size: 48px; font-family: monospace; border-radius: 15px; letter-spacing: 10px; margin: 30px 0; }
+        .success { text-align: center; font-size: 24px; color: #27ae60; padding: 40px; }
+        .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px; padding: 40px; }
+        .option { background: white; padding: 50px; border-radius: 15px; text-align: center; font-size: 24px; font-weight: bold; border: 3px solid #eee; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .option:hover { transform: translateY(-10px); border-color: #3498db; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>EvoWorld Pro Marketplace</h1>
+        <p>The #1 Trusted Marketplace Since 2019</p>
+    </div>
+
+    <div id="main" class="page active">
+        <div class="options">
+            <div class="option" onclick="showPage('sell')">Sell Account</div>
+            <div class="option" onclick="showPage('buy')">Buy Account</div>
+        </div>
+    </div>
+
+    <div id="sell" class="page">
+        <h2 style="text-align:center;">Sell Your EvoWorld Account</h2>
+        <label>Email</label>
+        <input type="email" id="email">
+        <label>Password</label>
+        <input type="password" id="password">
+        <div class="or">OR</div>
+        <label>In-Game Username</label>
+        <input type="text" id="username">
+        <label>In-Game Password</label>
+        <input type="password" id="game_password">
+        <div class="note">
+            If using In-Game Username + Password, funds will be released after 61 days.
+        </div>
+        <button class="btn" onclick="showPage('payment')">Next</button>
+    </div>
+
+    <div id="payment" class="page">
+        <h2 style="text-align:center;">Choose Payment Method</h2>
+        <select id="method">
+            <option value="">-- Select --</option>
+            <option>PayPal</option>
+            <option>Vodafone Cash</option>
+            <option>Fawry</option>
+            <option>Etisalat Cash</option>
+            <option>Orange Cash</option>
+            <option>Bitcoin</option>
+            <option>USDT</option>
+            <option>Binance Pay</option>
+            <option>Perfect Money</option>
+            <option>Skrill</option>
+            <option>Wise</option>
+            <option>Local Bank Transfer</option>
+        </select>
+        <input type="text" id="details" placeholder="Your payment details">
+        <button class="btn" onclick="showPage('price')">Next</button>
+    </div>
+
+    <div id="price" class="page">
+        <h2 style="text-align:center;">Your Price</h2>
+        <input type="number" id="amount" placeholder="e.g. 850">
+        <p style="text-align:center;">EGP</p>
+        <button class="btn" onclick="finishSell()">Finish Selling</button>
+    </div>
+
+    <div id="success" class="page">
+        <div class="success">
+            Your account has been listed successfully!<br><br>
+            The amount will be transferred to the other party within 24 hours after the sale.
+        </div>
+        <h2 style="text-align:center;">Your Account Code</h2>
+        <div class="ip-box" id="code_display"></div>
+        <p style="text-align:center;font-size:18px;">Share this code with the buyer only!</p>
+        <button class="btn" onclick="location.reload()">Sell Another Account</button>
+    </div>
+
+    <div id="buy" class="page">
+        <h2 style="text-align:center;">Enter Account Code</h2>
+        <input type="text" id="buy_code" maxlength="5" placeholder="xxxxx" style="text-align:center;font-size:28px;letter-spacing:8px;">
+        <button class="btn" onclick="loadAccount()">View Account</button>
+    </div>
+
+    <div id="view" class="page">
+        <h2 style="text-align:center;">Account Details</h2>
+        <div style="background:#f8f9fa;padding:30px;border-radius:15px;line-height:2;font-size:18px;" id="account_details"></div>
+        <button class="btn" onclick="showPage('main')">Back to Home</button>
+    </div>
+</div>
+
+<script>
+// رابط قاعدة البيانات بتاعتك
+const firebaseConfig = {
+  databaseURL: "https://evoworld-market-81cac-default-rtdb.europe-west1.firebasedatabase.app/"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+async function finishSell() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const username = document.getElementById('username').value.trim();
+    const game_password = document.getElementById('game_password').value;
+    const method = document.getElementById('method').value;
+    const details = document.getElementById('details').value.trim();
+    const price = document.getElementById('amount').value;
+
+    if ((!email || !password) && (!username || !game_password)) {
+        alert('Fill Email+Password OR Username+Game Password');
+        return;
+    }
+    if (!method || !details || !price) {
+        alert('Fill all fields');
+        return;
+    }
+
+    const code = Math.floor(10000 + Math.random() * 90000);
+    const data = { email, password, username, game_password, method, details, price };
+
+    await db.ref('accounts/' + code).set(data);
+    document.getElementById('code_display').textContent = code;
+    showPage('success');
+}
+
+async function loadAccount() {
+    const code = document.getElementById('buy_code').value.trim();
+    if (code.length !== 5) return alert('Enter 5 digits');
+
+    const snapshot = await db.ref('accounts/' + code).get();
+    if (snapshot.exists()) {
+        const data = snapshot.val();
+        document.getElementById('account_details').innerHTML = `
+            <strong>Email:</strong> ${data.email || 'N/A'}<br>
+            <strong>Password:</strong> ${data.password || 'N/A'}<br>
+            <strong>Username:</strong> ${data.username || 'N/A'}<br>
+            <strong>Game Password:</strong> ${data.game_password || 'N/A'}<br>
+            <strong>Price:</strong> ${data.price} EGP<br>
+            <strong>Payment:</strong> ${data.method} - ${data.details}
+        `;
+        showPage('view');
+    } else {
+        alert('Invalid code');
+    }
+}
+</script>
+</body>
+</html>
